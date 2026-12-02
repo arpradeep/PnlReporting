@@ -1,0 +1,22 @@
+@{
+    ViewData["Title"] = "Login PnL";
+}   
+<div class="auth-shell">
+    <section class="auth-card">
+        <h1>Sign in</h1>
+        <p class="auth-subtitle">Sign in to access PnL reports and file processing.</p>
+        <form asp-action="Login" method="post">
+            <div asp-validation-summary="All" class="text-danger mb-3"></div>
+            <div class="mb-3">
+                <label for="email" class="form-label">Email</label>
+                <input id="email" type="email" name="email" class="form-control" autocomplete="username" required autofocus />
+            </div>
+            <div class="mb-4">
+                <label for="password" class="form-label">Password</label>
+                <input id="password" type="password" name="password" class="form-control" autocomplete="current-password" required />
+            </div>
+            <button type="submit" class="btn btn-primary w-100">Login</button>
+        </form>
+        <p class="auth-footer">Don't have an account? <a asp-action="Register">Register</a></p>
+    </section>
+</div>

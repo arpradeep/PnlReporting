@@ -1,0 +1,18 @@
+@{
+    ViewData["Title"] = "Register PnL";
+}  
+<div class="auth-shell">
+    <section class="auth-card">
+        <h1>Create account</h1>
+        <p class="auth-subtitle">Register to view PnL reports.</p>
+        <form asp-action="Register" method="post">
+            <div asp-validation-summary="All" class="text-danger mb-3"></div>
+            <div class="mb-3"><label for="fullName" class="form-label">Full name</label><input id="fullName" name="fullName" class="form-control" autocomplete="name" required /></div>
+            <div class="mb-3"><label for="email" class="form-label">Email</label><input id="email" type="email" name="email" class="form-control" autocomplete="email" required /></div>
+            <div class="mb-3"><label for="password" class="form-label">Password</label><input id="password" type="password" name="password" class="form-control" autocomplete="new-password" required /></div>
+            <div class="mb-4"><label for="confirmPassword" class="form-label">Confirm password</label><input id="confirmPassword" type="password" name="confirmPassword" class="form-control" autocomplete="new-password" required /></div>
+            <button type="submit" class="btn btn-primary w-100">Register</button>
+        </form>
+        <p class="auth-footer">Already registered? <a asp-action="Login">Login</a></p>
+    </section>
+</div>

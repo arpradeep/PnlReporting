@@ -1,0 +1,14 @@
+@{ ViewData["Title"] = "Home"; }
+<section class="home-hero">
+    <p class="eyebrow">PNL OPERATIONS</p>
+    <h1>Capture, validate, and report PnL</h1>
+    <p class="page-description">A single place to process start-of-day files and review validated or excluded PnL records.</p>
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        <div class="hero-actions"><a class="btn btn-primary" asp-controller="Reports" asp-action="Validated">View validated records</a><a class="btn btn-outline-primary" asp-controller="Reports" asp-action="Excluded">View excluded records</a></div>
+    }
+    else
+    {
+        <div class="hero-actions"><a class="btn btn-primary" asp-controller="Account" asp-action="Login">Login</a><a class="btn btn-outline-primary" asp-controller="Account" asp-action="Register">Register</a></div>
+    }
+</section>

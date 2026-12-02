@@ -1,0 +1,42 @@
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
+using Pnl.Application;
+using Pnl.Domain;
+using Pnl.Infrastructure;
+using RabbitMQ.Client;
+using RabbitMQ.Client.Events;
+using System.Text;
+using System.Text.Json;
+namespace Pnl.Worker;
+
+public sealed class QueueConsumer(IServiceScopeFactory scopes, IConfiguration config, ILogger<QueueConsumer> logger) : BackgroundService
+{
+    protected override Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        var factory = new ConnectionFactory { HostName = config["RabbitMQ:Host"] ?? "localhost", DispatchConsumersAsync = false };
+        var connection = factory.CreateConnection();
+        var channel = connection.CreateModel(); var queue = config["RabbitMQ:Queue"] ?? "pnl.records";
+        channel.QueueDeclare(queue, true, false, false); channel.BasicQos(0, 10, false);
+        var consumer = new EventingBasicConsumer(channel);
+        consumer.Received += (sender, e) =>
+        {
+            try
+            {
+                var input = JsonSerializer.Deserialize<FeedMessage>(Encoding.UTF8.GetString(e.Body.ToArray())) ?? throw new InvalidDataException("Empty queue message");
+                using var scope = scopes.CreateScope();
+                var processor = scope.ServiceProvider.GetRequiredService<IPnlProcessor>();
+                processor.ProcessAsync(new ExcludedPnl { SourceSystem = input.SourceSystem, AccountNumber = input.AccountNumber, PnlAmount = input.PnlAmount, FeedType = FeedType.Queue, MessageId = input.MessageId }, stoppingToken).GetAwaiter().GetResult();
+                channel.BasicAck(e.DeliveryTag, false);
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "PnL queue message failed");
+                channel.BasicNack(e.DeliveryTag, false, true);
+            }
+        }; channel.BasicConsume(queue, false, consumer);
+        return Task.Delay(Timeout.Infinite, stoppingToken).ContinueWith(_ => { channel.Close(); connection.Close(); });
+    }
+    private sealed record FeedMessage(string SourceSystem, int AccountNumber, int PnlAmount, string? MessageId);
+}

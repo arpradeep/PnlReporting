@@ -1,0 +1,12 @@
+@{ ViewData["Title"] = "Upload PnL file"; }
+<div class="page-heading"><div><p class="eyebrow">DATA CAPTURE</p><h1>Upload start-of-day file</h1><p class="page-description">Import a CSV file and send each row through PnL validation.</p></div></div>
+<section class="content-card upload-card">
+    <div class="format-note"><strong>Required columns</strong><code>SourceSystem,AccountNumber,PnLAmount</code><span>CSV or comma-delimited TXT files are supported.</span><a href="~/samples/PnL-StartOfDay.csv" download="PnL-StartOfDay.csv" class="btn btn-outline-primary align-self-start mt-2">Download sample CSV</a></div>
+    <form asp-action="Upload" method="post" enctype="multipart/form-data">
+        <div asp-validation-summary="All" class="text-danger mb-3"></div>
+        <label for="file" class="form-label">Choose file</label><input id="file" type="file" name="file" class="form-control" accept=".csv,.txt" required />
+        <button class="btn btn-primary mt-4" type="submit">Process file</button>
+    </form>
+</section>
+
+

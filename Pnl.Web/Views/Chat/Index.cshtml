@@ -1,0 +1,21 @@
+@{ ViewData["Title"] = "Private chat"; }
+<div class="page-heading"><div><p class="eyebrow">MESSAGING</p><h1>Private chat</h1><p class="page-description">Chat with another registered user in real time.</p></div><span id="connectionState" class="connection-state">Connecting…</span></div>
+<section class="chat-layout" data-users-url="@Url.Action("UsersList", "Chat")" data-history-url="@Url.Action("History", "Chat")">
+    <aside class="chat-sidebar"><h2>People</h2><div id="userList" class="chat-user-list"><p class="chat-muted">Loading users…</p></div></aside>
+    <div class="chat-panel">
+        <header class="chat-header"><div><strong id="chatWith">Choose someone to chat with</strong><span id="presenceState" class="presence-label"></span></div><span id="typingState" class="chat-muted"></span></header>
+        <div id="messageList" class="message-list"><p class="chat-empty">Select a user to view the conversation.</p></div>
+        <form id="messageForm" class="message-form">
+            <input id="messageText" class="form-control" maxlength="4000" placeholder="Write a message…" autocomplete="off" disabled />
+            <button id="sendButton" type="submit" class="btn btn-primary" disabled>Send</button>
+        </form>
+        <div id="chatError" class="chat-error" role="status"></div>
+    </div>
+</section>
+@section Scripts {
+<script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js"></script>
+<script src="~/js/chat-client.js" asp-append-version="true"></script>
+}
+
+
+

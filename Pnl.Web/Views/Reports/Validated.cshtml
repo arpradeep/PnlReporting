@@ -1,0 +1,17 @@
+@model IEnumerable<Pnl.Domain.PnlRecord>
+@{ ViewData["Title"] = "Validated PnL"; }
+<div class="page-heading"><div><p class="eyebrow">REPORTS</p><h1>Validated PnL records</h1><p class="page-description">Positive PnL records accepted from file and queue feeds.</p></div></div>
+@if (TempData["Message"] is string msg) { <div class="alert alert-success">@msg</div> }
+<section class="content-card">
+    <form method="get" class="filter-grid">
+        <div><label class="form-label" for="source">Source system</label><input id="source" name="source" class="form-control" value="@Context.Request.Query["source"]" placeholder="All sources" /></div>
+        <div><label class="form-label" for="account">Account number</label><input id="account" name="account" class="form-control" value="@Context.Request.Query["account"]" placeholder="All accounts" /></div>
+        <div><label class="form-label" for="from">From date</label><input id="from" type="date" name="from" class="form-control" value="@Context.Request.Query["from"]" /></div>
+        <div><label class="form-label" for="to">To date</label><input id="to" type="date" name="to" class="form-control" value="@Context.Request.Query["to"]" /></div>
+        <div class="filter-actions"><button class="btn btn-primary" type="submit">Apply filters</button><a class="btn btn-outline-secondary" asp-action="Validated">Clear</a></div>
+    </form>
+    <div class="table-responsive"><table class="table table-hover align-middle mb-0"><thead><tr><th>Source system</th><th>Account</th><th class="text-end">PnL amount</th><th>Feed</th><th>Business date</th><th>Processed</th></tr></thead><tbody>
+    @if (!Model.Any()) { <tr><td colspan="6" class="empty-state">No validated PnL records found.</td></tr> }
+    @foreach (var r in Model) { <tr><td>@r.SourceSystem</td><td>@r.AccountNumber</td><td class="text-end">@r.PnlAmount.ToString("N0")</td><td><span class="feed-badge">@r.FeedType</span></td><td>@r.BusinessDate</td><td>@r.ProcessedDate.ToLocalTime().ToString("g")</td></tr> }
+    </tbody></table></div>
+</section>

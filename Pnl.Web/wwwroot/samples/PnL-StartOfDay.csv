@@ -1,0 +1,5 @@
+﻿SourceSystem,AccountNumber,PnLAmount
+SYSTEM_A,10001,5000
+SYSTEM_B,10002,0
+SYSTEM_C,10003,-1500
+,0,250
