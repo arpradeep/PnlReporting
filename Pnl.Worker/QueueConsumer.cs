@@ -38,5 +38,4 @@ public sealed class QueueConsumer(IServiceScopeFactory scopes, IConfiguration co
         }; channel.BasicConsume(queue, false, consumer);
         return Task.Delay(Timeout.Infinite, stoppingToken).ContinueWith(_ => { channel.Close(); connection.Close(); });
     }
-    private sealed record FeedMessage(string SourceSystem, int AccountNumber, int PnlAmount, string? MessageId);
 }

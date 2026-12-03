@@ -1,6 +1,21 @@
 @model ErrorViewModel
-@{ ViewData["Title"] = "Error"; }
-<section class="content-card text-page"><p class="eyebrow">ERROR</p><h1 class="text-danger">Something went wrong</h1><p class="page-description">An error occurred while processing your request.</p>
-@if (Model.ShowRequestId) { <p>Request ID: <code>@Model.RequestId</code></p> }
-@if (Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") == "Development") { <p>Development mode is enabled. Review the application logs for details.</p> }
+
+@{
+    ViewData["Title"] = "Error";
+}
+
+<section class="content-card text-page">
+    <p class="eyebrow">ERROR</p>
+    <h1 class="text-danger">Something went wrong</h1>
+    <p class="page-description">An error occurred while processing your request.</p>
+
+    @if (Model.ShowRequestId)
+    {
+        <p>Request ID: <code>@Model.RequestId</code></p>
+    }
+
+    @if (Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") == "Development")
+    {
+        <p>Development mode is enabled. Review the application logs for details.</p>
+    }
 </section>

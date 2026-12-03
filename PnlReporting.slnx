@@ -1,6 +1,5 @@
 <Solution>
   <Project Path="Pnl.Api/Pnl.Api.csproj" />
-  <Project Path="Pnl.Application/Pnl.Application.csproj" />
   <Project Path="Pnl.Domain/Pnl.Domain.csproj" />
   <Project Path="Pnl.Infrastructure/Pnl.Infrastructure.csproj" />
   <Project Path="Pnl.Web/Pnl.Web.csproj" />

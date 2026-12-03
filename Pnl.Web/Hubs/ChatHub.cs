@@ -1,23 +1,31 @@
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.SignalR;
-using Pnl.Infrastructure;
+using Pnl.Domain;
+
 namespace Pnl.Web.Hubs;
 
 [Authorize]
-public sealed class ChatHub(PnlDbContext db, UserManager<AppUser> users, OnlineUsers onlineUsers) : Hub
+public sealed class ChatHub(IHttpClientFactory clients, OnlineUsers onlineUsers) : Hub
 {
     public async Task SendPrivate(string recipientUserId, string text)
     {
         var sender = Context.UserIdentifier;
-        text = text?.Trim() ?? "";
-        if (string.IsNullOrWhiteSpace(sender) || string.IsNullOrWhiteSpace(text) || text.Length > 4000)
-            throw new HubException("Enter a message of 1 to 4000 characters.");
-        if (string.IsNullOrWhiteSpace(recipientUserId) || sender == recipientUserId || await users.FindByIdAsync(recipientUserId) is not { IsActive: true })
-            throw new HubException("Recipient is unavailable.");
-        var message = new ChatMessage { SenderUserId = sender, RecipientUserId = recipientUserId, Text = text };
-        db.ChatMessages.Add(message);
-        await db.SaveChangesAsync();
+        if (string.IsNullOrWhiteSpace(sender) || string.IsNullOrWhiteSpace(recipientUserId) || string.IsNullOrWhiteSpace(text))
+            throw new HubException("Enter a message and recipient.");
+
+        var token = Context.User?.FindFirst("access_token")?.Value;
+        if (string.IsNullOrWhiteSpace(token)) throw new HubException("Your session has expired. Please sign in again.");
+        var request = new HttpRequestMessage(HttpMethod.Post, "api/chat/send")
+        {
+            Content = JsonContent.Create(new { RecipientUserId = recipientUserId, Text = text })
+        };
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        using var response = await clients.CreateClient("PnlApi").SendAsync(request, Context.ConnectionAborted);
+        if (!response.IsSuccessStatusCode) throw new HubException("The API could not send this message.");
+        var message = await response.Content.ReadFromJsonAsync<ChatMessage>(cancellationToken: Context.ConnectionAborted)
+            ?? throw new HubException("The API returned an invalid message.");
         await Clients.User(recipientUserId).SendAsync("ReceivePrivate", new { message.Id, SenderUserId = sender, message.Text, message.SentAtUtc });
         await Clients.Caller.SendAsync("MessageSent", new { message.Id, RecipientUserId = recipientUserId, message.Text, message.SentAtUtc });
     }
@@ -42,6 +50,3 @@ public sealed class ChatHub(PnlDbContext db, UserManager<AppUser> users, OnlineU
         await base.OnDisconnectedAsync(exception);
     }
 }
-
-
-

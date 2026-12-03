@@ -20,4 +20,3 @@ public sealed class FeedController(IFeedPublisher publisher) : ControllerBase
         await publisher.PublishAsync(record, ct); 
         return Accepted(new { record.MessageId }); }
 }
-public sealed record FeedDto(string SourceSystem, int AccountNumber, int PnlAmount, string? MessageId);

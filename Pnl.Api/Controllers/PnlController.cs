@@ -8,8 +8,17 @@ namespace Pnl.Api.Controllers;
 [ApiController]
 [Route("api/pnl")]
 [Authorize(Roles = "Admin,Operator,Viewer")]
-public sealed class PnlController(IPnlRepository records) : ControllerBase
+public sealed class PnlController(IPnlRepository records, IPnlProcessor processor) : ControllerBase
 {
+    [HttpGet("summary")]
+    public async Task<IActionResult> Summary(CancellationToken ct)
+    {
+        var query = records.Query();
+        var validated = await query.CountAsync(x => x.Status == PnlStatus.Validated, ct);
+        var excluded = await query.CountAsync(x => x.Status != PnlStatus.Validated, ct);
+        return Ok(new { Validated = validated, Excluded = excluded });
+    }
+
     [HttpGet("validated")] 
     public async Task<IActionResult> Validated(string? source, int? account, DateOnly? from, DateOnly? to, int page = 1) 
     { 
@@ -27,4 +36,20 @@ public sealed class PnlController(IPnlRepository records) : ControllerBase
         if (!string.IsNullOrWhiteSpace(source)) q = q.Where(x => x.SourceSystem.Contains(source)); 
         return Ok(await q.OrderByDescending(x => x.ProcessedDate).Skip((Math.Max(1, page) - 1) * 20).Take(20).ToListAsync()); 
     }
+
+    [HttpPost("manual")]
+    [Authorize(Roles = "Admin,Operator")]
+    public async Task<IActionResult> Manual([FromBody] ManualFeedRequest request, CancellationToken ct)
+    {
+        var saved = await processor.ProcessAsync(new ExcludedPnl
+        {
+            SourceSystem = request.SourceSystem?.Trim() ?? "",
+            AccountNumber = request.AccountNumber,
+            PnlAmount = request.PnlAmount,
+            FeedType = request.FeedType,
+            BusinessDate = request.BusinessDate ?? DateOnly.FromDateTime(DateTime.UtcNow)
+        }, ct);
+        return Ok(saved);
+    }
 }
+

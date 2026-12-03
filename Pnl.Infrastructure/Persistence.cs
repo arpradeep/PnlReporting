@@ -7,7 +7,6 @@ using Pnl.Application;
 using Pnl.Domain;
 namespace Pnl.Infrastructure;
 
-public sealed class AppUser : IdentityUser { public string FullName { get; set; } = ""; public bool IsActive { get; set; } = true; }
 public sealed class PnlDbContext(DbContextOptions<PnlDbContext> options) : IdentityDbContext<AppUser>(options)
 {
     public DbSet<ValidatedPnl> ValidatedPnl => Set<ValidatedPnl>(); public DbSet<ExcludedPnl> ExcludedPnl => Set<ExcludedPnl>(); public DbSet<ChatMessage> ChatMessages => Set<ChatMessage>();

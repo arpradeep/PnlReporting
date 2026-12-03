@@ -1,33 +1,34 @@
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using Pnl.Application;
 using Pnl.Domain;
+
 namespace Pnl.Web.Controllers;
 
 [Authorize]
 [Route("[controller]/[action]")]
-public sealed class ReportsController(IPnlRepository repository) : Controller
+public sealed class ReportsController(IHttpClientFactory clients) : Controller
 {
     [HttpGet]
-    public async Task<IActionResult> Validated(string? source, int? account, DateOnly? from, DateOnly? to, int page = 1)
+    public async Task<IActionResult> Validated(string? source, int? account, DateOnly? from, DateOnly? to, int page = 1, CancellationToken ct = default)
     {
-        var query = repository.Query().Where(x => x.Status == PnlStatus.Validated);
-        if (!string.IsNullOrWhiteSpace(source)) query = query.Where(x => x.SourceSystem.Contains(source));
-        if (account.HasValue) query = query.Where(x => x.AccountNumber == account.Value);
-        if (from.HasValue) query = query.Where(x => x.BusinessDate >= from.Value);
-        if (to.HasValue) query = query.Where(x => x.BusinessDate <= to.Value);
-        return View(await query.OrderByDescending(x => x.ProcessedDate).Skip((Math.Max(1, page) - 1) * 20).Take(20).ToListAsync());
+        var url = $"api/pnl/validated?source={Uri.EscapeDataString(source ?? "")}&account={account}&from={from}&to={to}&page={Math.Max(1, page)}";
+        using var response = await SendApi(HttpMethod.Get, url, ct);
+        if (!response.IsSuccessStatusCode) return ApiError(response, "Could not load validated records.");
+        var records = await response.Content.ReadFromJsonAsync<List<ValidatedPnl>>(cancellationToken: ct) ?? [];
+        return View(records.Cast<PnlRecord>().ToList());
     }
 
     [HttpGet]
-    public async Task<IActionResult> Excluded(string? kind, string? source, int page = 1)
+    public async Task<IActionResult> Excluded(string? kind, string? source, int page = 1, CancellationToken ct = default)
     {
-        var query = repository.Query().Where(x => x.Status != PnlStatus.Validated);
-        if (kind == "negative") query = query.Where(x => x.PnlAmount < 0);
-        if (kind == "zero") query = query.Where(x => x.PnlAmount == 0);
-        if (!string.IsNullOrWhiteSpace(source)) query = query.Where(x => x.SourceSystem.Contains(source));
-        return View(await query.OrderByDescending(x => x.ProcessedDate).Skip((Math.Max(1, page) - 1) * 20).Take(20).ToListAsync());
+        var url = $"api/pnl/excluded?kind={Uri.EscapeDataString(kind ?? "")}&source={Uri.EscapeDataString(source ?? "")}&page={Math.Max(1, page)}";
+        using var response = await SendApi(HttpMethod.Get, url, ct);
+        if (!response.IsSuccessStatusCode) return ApiError(response, "Could not load excluded records.");
+        var records = await response.Content.ReadFromJsonAsync<List<ExcludedPnl>>(cancellationToken: ct) ?? [];
+        return View(records.Cast<PnlRecord>().ToList());
     }
 
     [HttpGet]
@@ -44,20 +45,21 @@ public sealed class ReportsController(IPnlRepository repository) : Controller
     [Authorize(Roles = "Admin,Operator")]
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> ManualFeed(string? sourceSystem, int accountNumber, int pnlAmount, DateOnly? businessDate, [FromServices] IPnlProcessor processor, CancellationToken ct)
+    public async Task<IActionResult> ManualFeed(string? sourceSystem, int accountNumber, int pnlAmount, DateOnly? businessDate, CancellationToken ct)
     {
-        var saved = await processor.ProcessAsync(new ExcludedPnl
+        using var response = await SendApi(HttpMethod.Post, "api/pnl/manual", ct, new
         {
             SourceSystem = sourceSystem?.Trim() ?? "",
             AccountNumber = accountNumber,
             PnlAmount = pnlAmount,
-            FeedType = FeedType.Manual,
             BusinessDate = businessDate ?? DateOnly.FromDateTime(DateTime.UtcNow)
-        }, ct);
-        TempData["Message"] = saved.Status == PnlStatus.Validated
+        });
+        if (!response.IsSuccessStatusCode) return ApiError(response, "Could not submit the manual feed.");
+        var saved = await response.Content.ReadFromJsonAsync<PnlRecord>(cancellationToken: ct);
+        TempData["Message"] = saved?.Status == PnlStatus.Validated
             ? "Manual feed saved as validated PnL."
-            : $"Manual feed saved as excluded: {saved.ExclusionReason}.";
-        return RedirectToAction(saved.Status == PnlStatus.Validated ? nameof(Validated) : nameof(Excluded));
+            : $"Manual feed saved as excluded: {saved?.ExclusionReason}.";
+        return RedirectToAction(saved?.Status == PnlStatus.Validated ? nameof(Validated) : nameof(Excluded));
     }
 
     [Authorize(Roles = "Admin,Operator")]
@@ -67,7 +69,7 @@ public sealed class ReportsController(IPnlRepository repository) : Controller
     [Authorize(Roles = "Admin,Operator")]
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Upload(IFormFile? file, [FromServices] IPnlProcessor processor, CancellationToken ct)
+    public async Task<IActionResult> Upload(IFormFile? file, CancellationToken ct)
     {
         if (file is null || file.Length == 0)
         {
@@ -90,17 +92,32 @@ public sealed class ReportsController(IPnlRepository repository) : Controller
                 skipped++;
                 continue;
             }
-            await processor.ProcessAsync(new ExcludedPnl
+
+            using var response = await SendApi(HttpMethod.Post, "api/pnl/manual", ct, new
             {
-                SourceSystem = columns[0].Trim(),
-                AccountNumber = account,
-                PnlAmount = amount,
-                FeedType = FeedType.File
-            }, ct);
-            processed++;
+                SourceSystem = columns[0].Trim(), AccountNumber = account, PnlAmount = amount,
+                BusinessDate = DateOnly.FromDateTime(DateTime.UtcNow), FeedType = FeedType.File
+            });
+            if (response.IsSuccessStatusCode) processed++;
+            else skipped++;
         }
 
-        TempData["Message"] = $"File processed: {processed} records submitted for validation; {skipped} malformed rows skipped.";
+        TempData["Message"] = $"File processed: {processed} records submitted for validation; {skipped} malformed or rejected rows skipped.";
         return RedirectToAction(nameof(Validated));
+    }
+
+    private async Task<HttpResponseMessage> SendApi(HttpMethod method, string path, CancellationToken ct, object? body = null)
+    {
+        var request = new HttpRequestMessage(method, path);
+        var token = User.FindFirstValue("access_token");
+        if (!string.IsNullOrWhiteSpace(token)) request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        if (body is not null) request.Content = JsonContent.Create(body);
+        return await clients.CreateClient("PnlApi").SendAsync(request, ct);
+    }
+
+    private IActionResult ApiError(HttpResponseMessage response, string message)
+    {
+        TempData["Message"] = message + $" API response: {(int)response.StatusCode}.";
+        return RedirectToAction("Index", "Home");
     }
 }

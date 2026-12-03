@@ -1,14 +1,59 @@
-@{ ViewData["Title"] = "Manual PnL feed"; }
-<div class="page-heading"><div><p class="eyebrow">DATA CAPTURE</p><h1>Enter a manual PnL feed</h1><p class="page-description">Submit one record. The standard validation rules determine which report receives it.</p></div></div>
+@{
+    ViewData["Title"] = "Manual PnL feed";
+}
+
+<div class="page-heading">
+    <div>
+        <p class="eyebrow">DATA CAPTURE</p>
+        <h1>Enter a manual PnL feed</h1>
+        <p class="page-description">
+            Submit one record. The standard validation rules determine which report receives it.
+        </p>
+    </div>
+</div>
+
 <section class="content-card upload-card">
     <form asp-action="ManualFeed" method="post">
         <div asp-validation-summary="All" class="text-danger mb-3"></div>
-        <div class="mb-3"><label for="sourceSystem" class="form-label">Source system</label><input id="sourceSystem" name="sourceSystem" class="form-control" maxlength="100" placeholder="e.g. SYSTEM_A" /></div>
-        <div class="manual-fields">
-            <div class="mb-3"><label for="accountNumber" class="form-label">Account number</label><input id="accountNumber" name="accountNumber" type="number" class="form-control" placeholder="e.g. 10001" /></div>
-            <div class="mb-3"><label for="pnlAmount" class="form-label">PnL amount</label><input id="pnlAmount" name="pnlAmount" type="number" class="form-control" required placeholder="Enter whole amount" /></div>
+
+        <div class="mb-3">
+            <label for="sourceSystem" class="form-label">Source system</label>
+            <input id="sourceSystem"
+                   name="sourceSystem"
+                   class="form-control"
+                   maxlength="100"
+                   placeholder="e.g. SYSTEM_A" />
         </div>
-        <div class="mb-3"><label for="businessDate" class="form-label">Business date</label><input id="businessDate" name="businessDate" type="date" class="form-control" value="@DateTime.Today.ToString("yyyy-MM-dd")" /></div>
+
+        <div class="manual-fields">
+            <div class="mb-3">
+                <label for="accountNumber" class="form-label">Account number</label>
+                <input id="accountNumber"
+                       name="accountNumber"
+                       type="number"
+                       class="form-control"
+                       placeholder="e.g. 10001" />
+            </div>
+            <div class="mb-3">
+                <label for="pnlAmount" class="form-label">PnL amount</label>
+                <input id="pnlAmount"
+                       name="pnlAmount"
+                       type="number"
+                       class="form-control"
+                       required
+                       placeholder="Enter whole amount" />
+            </div>
+        </div>
+
+        <div class="mb-3">
+            <label for="businessDate" class="form-label">Business date</label>
+            <input id="businessDate"
+                   name="businessDate"
+                   type="date"
+                   class="form-control"
+                   value="@DateTime.Today.ToString("yyyy-MM-dd")" />
+        </div>
+
         <button class="btn btn-primary mt-2" type="submit">Submit feed</button>
     </form>
 </section>

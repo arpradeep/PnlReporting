@@ -26,7 +26,7 @@
     }
     async function loadUsers() {
         const response = await fetch(usersUrl, { credentials: "same-origin" });
-        if (!response.ok) throw new Error("Could not load users.");
+        if (!response.ok) throw new Error(`Could not load users (HTTP ${response.status}).`);
         const users = await response.json(); online.clear(); users.filter(x => x.online).forEach(x => online.add(x.id));
         list.replaceChildren();
         if (!users.length) { const p = document.createElement("p"); p.className = "chat-muted"; p.textContent = "No other registered users yet."; list.append(p); return; }
@@ -37,7 +37,7 @@
         messages.querySelector(".chat-empty")?.remove();
         const item = document.createElement("article"); item.className = "chat-message" + (mine ? " mine" : ""); item.dataset.messageId = message.id;
         const body = document.createElement("div"); body.className = "chat-message-body"; body.textContent = message.text;
-        const meta = document.createElement("div"); meta.className = "chat-message-meta"; meta.textContent = time(message.sentAtUtc) + (mine && message.readAtUtc ? " · Read" : "");
+        const meta = document.createElement("div"); meta.className = "chat-message-meta"; meta.textContent = time(message.sentAtUtc) + (mine && message.readAtUtc ? " Â· Read" : "");
         item.append(body, meta); messages.append(item); messages.scrollTop = messages.scrollHeight;
     }
     async function selectUser(user) {
@@ -64,9 +64,9 @@
         const dot = list.querySelector(`[data-user-id="${CSS.escape(id)}"] .presence-dot`); if (dot) dot.classList.toggle("online", isOnline);
         if (selected?.id === id) { presence.textContent = isOnline ? "Online" : "Offline"; presence.classList.toggle("online-text", isOnline); }
     });
-    connection.on("TypingChanged", (id, active) => { if (selected?.id === id) typing.textContent = active ? "Typing…" : ""; });
-    connection.on("MessagesRead", id => { if (selected?.id === id) messages.querySelectorAll(".chat-message.mine .chat-message-meta").forEach(x => { if (!x.textContent.includes("Read")) x.textContent += " · Read"; }); });
-    connection.onreconnecting(() => setState("Reconnecting…", false)); connection.onreconnected(() => setState("Connected", true)); connection.onclose(() => setState("Disconnected", false));
+    connection.on("TypingChanged", (id, active) => { if (selected?.id === id) typing.textContent = active ? "Typingâ€¦" : ""; });
+    connection.on("MessagesRead", id => { if (selected?.id === id) messages.querySelectorAll(".chat-message.mine .chat-message-meta").forEach(x => { if (!x.textContent.includes("Read")) x.textContent += " Â· Read"; }); });
+    connection.onreconnecting(() => setState("Reconnectingâ€¦", false)); connection.onreconnected(() => setState("Connected", true)); connection.onclose(() => setState("Disconnected", false));
     document.getElementById("messageForm").addEventListener("submit", async event => {
         event.preventDefault(); const text = input.value.trim(); if (!selected || !text) return;
         showError(""); send.disabled = true;
@@ -79,6 +79,21 @@
         connection.invoke("SetTyping", selected.id, true).catch(() => {}); clearTimeout(typingTimeout);
         typingTimeout = setTimeout(() => connection.invoke("SetTyping", selected.id, false).catch(() => {}), 900);
     });
-    (async () => { try { await loadUsers(); await connection.start(); setState("Connected", true); }
-        catch { setState("Disconnected", false); showError("Chat could not connect. Refresh the page to retry."); } })();
+    (async () => {
+        try {
+            await loadUsers();
+        } catch (e) {
+            setState("Disconnected", false);
+            showError(e.message || "Could not load chat users.");
+            return;
+        }
+
+        try {
+            await connection.start();
+            setState("Connected", true);
+        } catch {
+            setState("Disconnected", false);
+            showError("SignalR could not connect. Refresh the page to retry.");
+        }
+    })();
 })();

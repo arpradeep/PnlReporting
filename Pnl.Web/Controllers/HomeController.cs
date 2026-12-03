@@ -1,20 +1,25 @@
 using System.Diagnostics;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Security.Claims;
 using Microsoft.AspNetCore.Mvc;
-using Pnl.Web.Models;
+using Pnl.Domain;
 
 namespace Pnl.Web.Controllers;
 
-public class HomeController : Controller
+public class HomeController(IHttpClientFactory clients) : Controller
 {
-    private readonly ILogger<HomeController> _logger;
-
-    public HomeController(ILogger<HomeController> logger)
+    public async Task<IActionResult> Index(CancellationToken ct)
     {
-        _logger = logger;
-    }
-
-    public IActionResult Index()
-    {
+        if (User.Identity?.IsAuthenticated == true)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, "api/pnl/summary");
+            if (User.FindFirstValue("access_token") is { Length: > 0 } token)
+                request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            using var response = await clients.CreateClient("PnlApi").SendAsync(request, ct);
+            if (response.IsSuccessStatusCode)
+                ViewBag.Summary = await response.Content.ReadFromJsonAsync<HomeSummary>(cancellationToken: ct);
+        }
         return View();
     }
 
@@ -29,3 +34,4 @@ public class HomeController : Controller
         return View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
     }
 }
+

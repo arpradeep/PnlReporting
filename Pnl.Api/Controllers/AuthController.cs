@@ -4,6 +4,7 @@ using System.Text;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.IdentityModel.Tokens;
+using Pnl.Domain;
 using Pnl.Infrastructure;
 namespace Pnl.Api.Controllers;
 
@@ -33,4 +34,3 @@ public sealed class AuthController(UserManager<AppUser> users, IConfiguration co
         var token = new JwtSecurityToken(config["Jwt:Issuer"], config["Jwt:Audience"], claims, expires: DateTime.UtcNow.AddHours(2), signingCredentials: new SigningCredentials(key, SecurityAlgorithms.HmacSha256)); 
         return Ok(new { accessToken = new JwtSecurityTokenHandler().WriteToken(token), expiresUtc = token.ValidTo }); }
 }
-public sealed record AuthRegister(string Email, string FullName, string Password); public sealed record AuthLogin(string Email, string Password);

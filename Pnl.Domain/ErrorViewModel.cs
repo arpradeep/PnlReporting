@@ -1,6 +1,6 @@
-namespace Pnl.Web.Models;
+namespace Pnl.Domain;
 
-public class ErrorViewModel
+public sealed class ErrorViewModel
 {
     public string? RequestId { get; set; }
 
