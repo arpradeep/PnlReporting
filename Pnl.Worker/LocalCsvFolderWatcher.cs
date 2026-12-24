@@ -13,18 +13,20 @@ public sealed class LocalCsvFolderWatcher(IServiceScopeFactory scopes, IConfigur
     {
         Directory.CreateDirectory(folder);
         Directory.CreateDirectory(archive);
-        logger.LogInformation("Watching {Folder} for incoming CSV files", folder);
+        logger.LogInformation("Watching {Folder} for incoming CSV files; completed files move to {ArchiveFolder}", folder, archive);
         while (!stoppingToken.IsCancellationRequested)
         {
             foreach (var path in Directory.EnumerateFiles(folder, "*.csv", SearchOption.TopDirectoryOnly).OrderBy(File.GetCreationTimeUtc))
             {
                 try
                 {
+                    logger.LogInformation("Processing CSV file {Path}", path);
                     await ProcessFile(path, stoppingToken);
                     var target = Path.Combine(archive, $"{Path.GetFileNameWithoutExtension(path)}-{DateTime.UtcNow:yyyyMMddHHmmssfff}.csv");
                     File.Move(path, target);
+                    logger.LogInformation("Finished processing CSV file {Path}; moved to {ArchivePath}", path, target);
                 }
-                catch (IOException) { /* The producer may still be writing this file; try again next poll. */ }
+                catch (IOException ex) { logger.LogWarning(ex, "CSV file {Path} is not ready or could not be moved; will retry", path); }
                 catch (Exception ex) { logger.LogError(ex, "Could not process local CSV {Path}; it will be retried", path); }
             }
             await Task.Delay(TimeSpan.FromSeconds(config.GetValue("FeedFiles:PollSeconds", 5)), stoppingToken);
@@ -36,6 +38,7 @@ public sealed class LocalCsvFolderWatcher(IServiceScopeFactory scopes, IConfigur
         var arrivalUtc = File.GetCreationTimeUtc(path);
         var businessDate = DateOnly.FromDateTime(arrivalUtc);
         var lineNumber = 0;
+        var published = 0;
         using var reader = new StreamReader(path);
         while (await reader.ReadLineAsync(ct) is { } line)
         {
@@ -53,6 +56,8 @@ public sealed class LocalCsvFolderWatcher(IServiceScopeFactory scopes, IConfigur
             var publisher = scope.ServiceProvider.GetRequiredService<IFeedPublisher>();
             var rowBusinessDate = columns.Length > 3 && DateTimeOffset.TryParse(columns[3].Trim(), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var dt) ? DateOnly.FromDateTime(dt.UtcDateTime) : businessDate;
             await publisher.PublishAsync(new ExcludedPnl { SourceSystem = columns[0].Trim(), AccountNumber = account, PnlAmount = amount, FeedType = FeedType.File, MessageId = $"folder-{Path.GetFileName(path)}-{lineNumber}", ReceivedDate = timestamp, BusinessDate = rowBusinessDate }, ct);
+            published++;
         }
+        logger.LogInformation("Published {RowCount} rows from {Path}", published, path);
     }
 }

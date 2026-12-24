@@ -19,6 +19,7 @@ public sealed class QueueConsumer(IServiceScopeFactory scopes, IConfiguration co
         var connection = factory.CreateConnection();
         var channel = connection.CreateModel(); var queue = config["RabbitMQ:Queue"] ?? "pnl.records";
         channel.QueueDeclare(queue, true, false, false); channel.BasicQos(0, 10, false);
+        logger.LogInformation("Connected to RabbitMQ at {Host}:{Port}; consuming queue {Queue}", factory.HostName, factory.Port, queue);
         var consumer = new EventingBasicConsumer(channel);
         consumer.Received += (sender, e) =>
         {
@@ -29,6 +30,7 @@ public sealed class QueueConsumer(IServiceScopeFactory scopes, IConfiguration co
                 var processor = scope.ServiceProvider.GetRequiredService<IPnlProcessor>();
                 processor.ProcessAsync(new ExcludedPnl { SourceSystem = input.SourceSystem, AccountNumber = input.AccountNumber, PnlAmount = input.PnlAmount, FeedType = input.FeedType, MessageId = input.MessageId, ReceivedDate = input.ReceivedAtUtc ?? DateTime.UtcNow, BusinessDate = input.BusinessDate ?? DateOnly.FromDateTime(DateTime.UtcNow) }, stoppingToken).GetAwaiter().GetResult();
                 channel.BasicAck(e.DeliveryTag, false);
+                logger.LogInformation("Processed and acknowledged queue message {MessageId}", input.MessageId);
             }
             catch (Exception ex)
             {

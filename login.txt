@@ -19,6 +19,10 @@ ssrs
 5. Confirm it started:
 
    docker compose ps
+dotnet run --project Pnl.Worker
+
+, look at the PowerShell window running Pnl.Worker or open its daily text log under Pnl.Worker\bin\Debug\net8.0\logs.
+
 
 With Pnl.Worker running, the folder watcher checks C:\Users\arpra\Downloads\message every 5 seconds. A new CSV is usually picked up within 0–5 seconds, then each row is sent to RabbitMQ for processing. After the whole file is queued successfully, it moves to the processed subfolder.
 
