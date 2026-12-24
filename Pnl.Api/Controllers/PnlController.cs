@@ -47,7 +47,7 @@ public sealed class PnlController(IPnlRepository records, IPnlProcessor processo
     }
 
     [HttpPost("manual")]
-    [Authorize(Roles = "Admin,Operator")]
+    [Authorize(Roles = "Admin,Operator,Viewer")]
     public async Task<IActionResult> Manual([FromBody] ManualFeedRequest request, CancellationToken ct)
     {
         var saved = await processor.ProcessAsync(new ExcludedPnl

@@ -20,7 +20,7 @@
 - RabbitMQ available at `localhost:5672` (for Docker, publish the AMQP port with `-p 5672:5672`; the management UI can use `-p 15672:15672`)
 - NuGet access to restore EF Core, Identity EF, JWT, Swagger, and RabbitMQ packages
 
-Update connection strings and JWT key using user secrets/environment variables before deployment. The checked-in JWT key is a development placeholder. Starting either web app creates the schema via EF `EnsureCreated` and seeds roles. Create an Admin by assigning an existing account to the Admin role in `AspNetUserRoles` after registration.
+Update connection strings and JWT key using user secrets/environment variables before deployment. The checked-in JWT key is a development placeholder. API startup creates a fresh schema and applies additive updates for `RequestedRole`, `RoleApproved`, and `NegativePnL` to existing local databases, then seeds roles. Existing role-request accounts remain Viewer until Admin approval.
 
 Start RabbitMQ on this machine with `docker compose up -d rabbitmq`, then run `dotnet run --project Pnl.Web`, `dotnet run --project Pnl.Api`, and `dotnet run --project Pnl.Worker` in separate terminals. API Swagger is enabled at `/swagger`. Put CSVs into `C:\Users\arpra\Downloads\message` for automatic pickup. Expected header: `SourceSystem,AccountNumber,PnLAmount,MessageDateTime`; timestamps should be ISO 8601 with timezone, such as `2026-12-24T09:15:00+05:30`. The timestamp is saved as received time and supplies the business date. If omitted, file creation time is used. RabbitMQ management UI is at `http://localhost:15672` (guest/guest for local development).
 

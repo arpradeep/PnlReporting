@@ -48,11 +48,9 @@ public sealed class ReportsController(IHttpClientFactory clients) : Controller
         return File(System.Text.Encoding.UTF8.GetBytes(csv), "text/csv; charset=utf-8", "PnL-StartOfDay.csv");
     }
 
-    [Authorize(Roles = "Admin,Operator")]
     [HttpGet]
     public IActionResult ManualFeed() => View();
 
-    [Authorize(Roles = "Admin,Operator")]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ManualFeed(string? sourceSystem, int accountNumber, int pnlAmount, DateOnly? businessDate, CancellationToken ct)

@@ -1,0 +1,27 @@
+gemini-3.8-flash
+
+Arpradeepbe@gmail.com1
+
+
+operator=>arpradeepbe@g1mail.com=>Arpradeepbe@gmail.com1
+admi =>arpradeepbe@g2mail.com=>Arpradeepbe@gmail.com1
+
+Apply on company site
+
+
+ssis
+ssrs
+
+
+4. Reopen PowerShell in D:\Code\PNL\PNL and run:
+
+   docker compose up -d rabbitmq
+5. Confirm it started:
+
+   docker compose ps
+
+With Pnl.Worker running, the folder watcher checks C:\Users\arpra\Downloads\message every 5 seconds. A new CSV is usually picked up within 0–5 seconds, then each row is sent to RabbitMQ for processing. After the whole file is queued successfully, it moves to the processed subfolder.
+
+The timestamp in MessageDateTime is saved as the feed’s received time; the worker does not wait until that time. If the column is blank, it uses the file’s creation time. The timestamp in the filename is just a label.
+
+Make sure Docker RabbitMQ and Pnl.Worker are running. If the worker is stopped, the file stays in the folder until it starts.
