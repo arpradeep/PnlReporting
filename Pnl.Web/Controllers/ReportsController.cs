@@ -32,9 +32,19 @@ public sealed class ReportsController(IHttpClientFactory clients) : Controller
     }
 
     [HttpGet]
+    public async Task<IActionResult> Negative(string? source, int page = 1, CancellationToken ct = default)
+    {
+        var url = $"api/pnl/negative?source={Uri.EscapeDataString(source ?? "")}&page={Math.Max(1, page)}";
+        using var response = await SendApi(HttpMethod.Get, url, ct);
+        if (!response.IsSuccessStatusCode) return ApiError(response, "Could not load negative PnL records.");
+        var records = await response.Content.ReadFromJsonAsync<List<NegativePnl>>(cancellationToken: ct) ?? [];
+        return View(records.Cast<PnlRecord>().ToList());
+    }
+
+    [HttpGet]
     public IActionResult SampleCsv()
     {
-        const string csv = "SourceSystem,AccountNumber,PnLAmount\r\nSYSTEM_A,10001,5000\r\nSYSTEM_B,10002,0\r\nSYSTEM_C,10003,-1500\r\n,0,250\r\n";
+        const string csv = "SourceSystem,AccountNumber,PnLAmount,MessageDateTime\r\nSYSTEM_A,10001,5000,2026-12-24T09:15:00+05:30\r\nSYSTEM_B,10002,0,2026-12-24T09:16:30+05:30\r\nSYSTEM_C,10003,-1500,2026-12-24T09:17:45+05:30\r\n,0,250,2026-12-24T09:18:00+05:30\r\n";
         return File(System.Text.Encoding.UTF8.GetBytes(csv), "text/csv; charset=utf-8", "PnL-StartOfDay.csv");
     }
 
@@ -47,6 +57,10 @@ public sealed class ReportsController(IHttpClientFactory clients) : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ManualFeed(string? sourceSystem, int accountNumber, int pnlAmount, DateOnly? businessDate, CancellationToken ct)
     {
+        if (string.IsNullOrWhiteSpace(sourceSystem)) ModelState.AddModelError(nameof(sourceSystem), "Enter the source system.");
+        if (accountNumber <= 0) ModelState.AddModelError(nameof(accountNumber), "Account number must be greater than zero.");
+        if (!ModelState.IsValid) return View();
+
         using var response = await SendApi(HttpMethod.Post, "api/pnl/manual", ct, new
         {
             SourceSystem = sourceSystem?.Trim() ?? "",
@@ -58,7 +72,7 @@ public sealed class ReportsController(IHttpClientFactory clients) : Controller
         var saved = await response.Content.ReadFromJsonAsync<PnlRecord>(cancellationToken: ct);
         TempData["Message"] = saved?.Status == PnlStatus.Validated
             ? "Manual feed saved as validated PnL."
-            : $"Manual feed saved as excluded: {saved?.ExclusionReason}.";
+            : $"Manual feed saved as excluded: {saved?.ExclusionReason ?? "validation failed"}.";
         return RedirectToAction(saved?.Status == PnlStatus.Validated ? nameof(Validated) : nameof(Excluded));
     }
 
@@ -93,16 +107,17 @@ public sealed class ReportsController(IHttpClientFactory clients) : Controller
                 continue;
             }
 
-            using var response = await SendApi(HttpMethod.Post, "api/pnl/manual", ct, new
+            using var response = await SendApi(HttpMethod.Post, "api/feed/publish", ct, new
             {
                 SourceSystem = columns[0].Trim(), AccountNumber = account, PnlAmount = amount,
-                BusinessDate = DateOnly.FromDateTime(DateTime.UtcNow), FeedType = FeedType.File
+                MessageId = $"file-{Guid.NewGuid():N}",
+                MessageDateTime = columns.Length > 3 && DateTimeOffset.TryParse(columns[3].Trim(), out var timestamp) ? timestamp.UtcDateTime : DateTime.UtcNow
             });
             if (response.IsSuccessStatusCode) processed++;
             else skipped++;
         }
 
-        TempData["Message"] = $"File processed: {processed} records submitted for validation; {skipped} malformed or rejected rows skipped.";
+        TempData["Message"] = $"File processed: {processed} records submitted for validation; {skipped} malformed or rejected rows skipped. Zero and negative amounts are retained in their reports.";
         return RedirectToAction(nameof(Validated));
     }
 

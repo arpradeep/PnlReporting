@@ -8,7 +8,7 @@
     const input = document.getElementById("messageText"), send = document.getElementById("sendButton");
     const error = document.getElementById("chatError"), online = new Set();
     let selected = null, typingTimeout;
-    const connection = new signalR.HubConnectionBuilder().withUrl("/hubs/chat").withAutomaticReconnect().build();
+    const connection = new signalR.HubConnectionBuilder().withUrl("/hubs/chat", { accessTokenFactory: () => window.chatRequestToken || "" }).withAutomaticReconnect().build();
     const setState = (text, ok) => { state.textContent = text; state.classList.toggle("connected", ok); };
     const showError = text => { error.textContent = text || ""; };
     const time = value => new Date(value).toLocaleString([], { dateStyle: "short", timeStyle: "short" });

@@ -6,16 +6,16 @@
     <div>
         <p class="eyebrow">DATA CAPTURE</p>
         <h1>Upload start-of-day file</h1>
-        <p class="page-description">Import a CSV file and send each row through PnL validation.</p>
+        <p class="page-description">Import a CSV file and send each row through RabbitMQ for PnL validation.</p>
     </div>
 </div>
 
 <section class="content-card upload-card">
     <div class="format-note">
         <strong>Required columns</strong>
-        <code>SourceSystem,AccountNumber,PnLAmount</code>
-        <span>CSV or comma-delimited TXT files are supported.</span>
-        <a href="~/samples/PnL-StartOfDay.csv"
+        <code>SourceSystem,AccountNumber,PnLAmount,MessageDateTime</code>
+        <span>CSV files are supported. Timestamp format: ISO 8601, including timezone, for example 2026-12-24T09:15:00+05:30. Rows are queued and processed by the worker.</span>
+        <a asp-action="SampleCsv"
            download="PnL-StartOfDay.csv"
            class="btn btn-outline-primary align-self-start mt-2">Download sample CSV</a>
     </div>

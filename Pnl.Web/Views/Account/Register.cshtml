@@ -27,6 +27,15 @@
                        required />
             </div>
             <div class="mb-3">
+                <label for="requestedRole" class="form-label">Access requested</label>
+                <select id="requestedRole" name="requestedRole" class="form-select">
+                    <option value="Viewer">Viewer</option>
+                    <option value="Operator">Operator (requires Admin approval)</option>
+                    <option value="Admin">Admin (requires Admin approval)</option>
+                </select>
+                <div class="form-text">Operator and Admin access stays pending until an existing Admin approves it.</div>
+            </div>
+            <div class="mb-3">
                 <label for="password" class="form-label">Password</label>
                 <input id="password"
                        type="password"

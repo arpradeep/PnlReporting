@@ -15,6 +15,13 @@ public sealed class ChatController(IHttpClientFactory clients, OnlineUsers onlin
     public IActionResult Index() => View();
 
     [HttpGet]
+    public IActionResult VerificationToken()
+    {
+        var tokens = HttpContext.RequestServices.GetRequiredService<Microsoft.AspNetCore.Antiforgery.IAntiforgery>().GetAndStoreTokens(HttpContext);
+        return Json(new { token = tokens.RequestToken });
+    }
+
+    [HttpGet]
     public async Task<IActionResult> UsersList(CancellationToken ct)
     {
         using var response = await SendApi(HttpMethod.Get, "api/chat/users", ct);

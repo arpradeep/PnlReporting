@@ -1,0 +1,35 @@
+@model IEnumerable<Pnl.Domain.PnlRecord>
+@{
+    ViewData["Title"] = "Negative PnL";
+}
+<div class="page-heading">
+    <div>
+        <p class="eyebrow">REPORTS</p>
+        <h1>Negative PnL records</h1>
+        <p class="page-description">Negative amounts are stored separately from validated and zero or invalid records.</p>
+    </div>
+</div>
+<section class="content-card">
+    <form method="get" class="filter-grid">
+        <div>
+            <label class="form-label" for="source">Source system</label>
+            <input id="source" name="source" class="form-control" value="@Context.Request.Query["source"]" placeholder="All sources" />
+        </div>
+        <div class="filter-actions">
+            <button class="btn btn-primary" type="submit">Apply filters</button>
+            <a class="btn btn-outline-secondary" asp-action="Negative">Clear</a>
+        </div>
+    </form>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead><tr><th>Source system</th><th>Account</th><th class="text-end">PnL amount</th><th>Feed</th><th>Business date</th><th>Processed</th></tr></thead>
+            <tbody>
+                @if (!Model.Any()) { <tr><td colspan="6" class="empty-state">No negative PnL records found.</td></tr> }
+                @foreach (var record in Model)
+                {
+                    <tr><td>@record.SourceSystem</td><td>@record.AccountNumber</td><td class="text-end">@record.PnlAmount.ToString("N0")</td><td><span class="feed-badge">@record.FeedType</span></td><td>@record.BusinessDate</td><td>@record.ProcessedDate.ToLocalTime().ToString("g")</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>

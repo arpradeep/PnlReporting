@@ -17,6 +17,7 @@ public abstract class PnlRecord
 }
 public sealed class ValidatedPnl : PnlRecord { }
 public sealed class ExcludedPnl : PnlRecord { }
+public sealed class NegativePnl : PnlRecord { }
 public sealed class PnlValidationResult(bool valid, string? reason) { 
     public bool Valid { get; } = valid; 
     public string? Reason { get; } = reason; 

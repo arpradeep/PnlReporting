@@ -34,6 +34,9 @@
                                 <a class="nav-link" asp-controller="Reports" asp-action="Excluded">Excluded</a>
                             </li>
                             <li class="nav-item">
+                                <a class="nav-link" asp-controller="Reports" asp-action="Negative">Negative PnL</a>
+                            </li>
+                            <li class="nav-item">
                                 <a class="nav-link" asp-controller="Chat" asp-action="Index">Chat</a>
                             </li>
                             @if (User.IsInRole("Admin") || User.IsInRole("Operator"))
@@ -44,6 +47,10 @@
                                 <li class="nav-item">
                                     <a class="nav-link" asp-controller="Reports" asp-action="ManualFeed">Manual feed</a>
                                 </li>
+                            }
+                            @if (User.IsInRole("Admin"))
+                            {
+                                <li class="nav-item"><a class="nav-link" asp-controller="Account" asp-action="RoleRequests">Role requests</a></li>
                             }
                         </ul>
 

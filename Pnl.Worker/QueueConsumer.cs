@@ -15,7 +15,7 @@ public sealed class QueueConsumer(IServiceScopeFactory scopes, IConfiguration co
 {
     protected override Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        var factory = new ConnectionFactory { HostName = config["RabbitMQ:Host"] ?? "localhost", DispatchConsumersAsync = false };
+        var factory = new ConnectionFactory { HostName = config["RabbitMQ:Host"] ?? "localhost", Port = config.GetValue("RabbitMQ:Port", 5672), UserName = config["RabbitMQ:UserName"] ?? "guest", Password = config["RabbitMQ:Password"] ?? "guest", DispatchConsumersAsync = false };
         var connection = factory.CreateConnection();
         var channel = connection.CreateModel(); var queue = config["RabbitMQ:Queue"] ?? "pnl.records";
         channel.QueueDeclare(queue, true, false, false); channel.BasicQos(0, 10, false);
@@ -27,7 +27,7 @@ public sealed class QueueConsumer(IServiceScopeFactory scopes, IConfiguration co
                 var input = JsonSerializer.Deserialize<FeedMessage>(Encoding.UTF8.GetString(e.Body.ToArray())) ?? throw new InvalidDataException("Empty queue message");
                 using var scope = scopes.CreateScope();
                 var processor = scope.ServiceProvider.GetRequiredService<IPnlProcessor>();
-                processor.ProcessAsync(new ExcludedPnl { SourceSystem = input.SourceSystem, AccountNumber = input.AccountNumber, PnlAmount = input.PnlAmount, FeedType = FeedType.Queue, MessageId = input.MessageId }, stoppingToken).GetAwaiter().GetResult();
+                processor.ProcessAsync(new ExcludedPnl { SourceSystem = input.SourceSystem, AccountNumber = input.AccountNumber, PnlAmount = input.PnlAmount, FeedType = input.FeedType, MessageId = input.MessageId, ReceivedDate = input.ReceivedAtUtc ?? DateTime.UtcNow, BusinessDate = input.BusinessDate ?? DateOnly.FromDateTime(DateTime.UtcNow) }, stoppingToken).GetAwaiter().GetResult();
                 channel.BasicAck(e.DeliveryTag, false);
             }
             catch (Exception ex)

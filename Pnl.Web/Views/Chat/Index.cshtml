@@ -52,5 +52,11 @@
 
 @section Scripts {
     <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js"></script>
+    <script>
+        fetch('@Url.Action("VerificationToken", "Chat")', { credentials: 'same-origin' })
+            .then(response => response.json())
+            .then(value => { window.chatRequestToken = value.token; })
+            .catch(() => { window.chatRequestToken = ''; });
+    </script>
     <script src="~/js/chat-client.js" asp-append-version="true"></script>
 }

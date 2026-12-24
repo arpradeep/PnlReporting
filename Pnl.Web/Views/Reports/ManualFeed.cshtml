@@ -12,6 +12,11 @@
     </div>
 </div>
 
+@if (TempData["Message"] is string message)
+{
+    <div class="alert alert-success">@message</div>
+}
+
 <section class="content-card upload-card">
     <form asp-action="ManualFeed" method="post">
         <div asp-validation-summary="All" class="text-danger mb-3"></div>
@@ -22,7 +27,8 @@
                    name="sourceSystem"
                    class="form-control"
                    maxlength="100"
-                   placeholder="e.g. SYSTEM_A" />
+                   placeholder="e.g. SYSTEM_A"
+                   required />
         </div>
 
         <div class="manual-fields">
@@ -32,7 +38,9 @@
                        name="accountNumber"
                        type="number"
                        class="form-control"
-                       placeholder="e.g. 10001" />
+                       placeholder="e.g. 10001"
+                       min="1"
+                       required />
             </div>
             <div class="mb-3">
                 <label for="pnlAmount" class="form-label">PnL amount</label>

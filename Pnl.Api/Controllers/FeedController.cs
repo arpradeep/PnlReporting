@@ -15,7 +15,9 @@ public sealed class FeedController(IFeedPublisher publisher) : ControllerBase
         var record = new ExcludedPnl 
         { 
             SourceSystem = dto.SourceSystem, AccountNumber = dto.AccountNumber, PnlAmount = dto.PnlAmount, FeedType = FeedType.Queue, 
-            MessageId = string.IsNullOrWhiteSpace(dto.MessageId) ? Guid.NewGuid().ToString("N") : dto.MessageId 
+            MessageId = string.IsNullOrWhiteSpace(dto.MessageId) ? Guid.NewGuid().ToString("N") : dto.MessageId,
+            ReceivedDate = (dto.MessageDateTime ?? DateTime.UtcNow).ToUniversalTime(),
+            BusinessDate = DateOnly.FromDateTime(dto.MessageDateTime ?? DateTime.UtcNow)
         }; 
         await publisher.PublishAsync(record, ct); 
         return Accepted(new { record.MessageId }); }

@@ -1,0 +1,18 @@
+@model IEnumerable<Pnl.Web.Controllers.RoleRequestView>
+@{
+    ViewData["Title"] = "Role requests";
+}
+<div class="page-heading"><div><p class="eyebrow">ADMIN</p><h1>Pending role requests</h1><p class="page-description">Approve requested Admin or Operator access. New users retain Viewer access until approval.</p></div></div>
+@if (TempData["Message"] is string message) { <div class="alert alert-info">@message</div> }
+<section class="content-card table-responsive">
+    <table class="table table-hover align-middle mb-0">
+        <thead><tr><th>Name</th><th>Email</th><th>Requested role</th><th></th></tr></thead>
+        <tbody>
+            @if (!Model.Any()) { <tr><td colspan="4" class="empty-state">There are no pending requests.</td></tr> }
+            @foreach (var request in Model)
+            {
+                <tr><td>@request.FullName</td><td>@request.Email</td><td>@request.RequestedRole</td><td><form asp-action="ApproveRole" method="post"><input type="hidden" name="userId" value="@request.Id" /><input type="hidden" name="role" value="@request.RequestedRole" /><button class="btn btn-primary btn-sm" type="submit">Approve @request.RequestedRole</button></form></td></tr>
+            }
+        </tbody>
+    </table>
+</section>

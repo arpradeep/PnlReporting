@@ -22,8 +22,11 @@ public sealed class PnlProcessor(IPnlRepository repository, PnlRules rules) : IP
         PnlRecord saved; 
         if 
             (result.Valid) saved = new ValidatedPnl(); 
-        else 
-            saved = new ExcludedPnl(); saved.SourceSystem = record.SourceSystem;
+        else if (record.PnlAmount < 0 && !string.IsNullOrWhiteSpace(record.SourceSystem) && record.AccountNumber > 0)
+            saved = new NegativePnl();
+        else
+            saved = new ExcludedPnl();
+        saved.SourceSystem = record.SourceSystem;
         saved.AccountNumber = record.AccountNumber;
         saved.PnlAmount = record.PnlAmount;
         saved.FeedType = record.FeedType; 
@@ -31,7 +34,7 @@ public sealed class PnlProcessor(IPnlRepository repository, PnlRules rules) : IP
         saved.ReceivedDate = record.ReceivedDate; 
         saved.ProcessedDate = DateTime.UtcNow; 
         saved.MessageId = record.MessageId; 
-        saved.Status = result.Valid ? PnlStatus.Validated : (string.IsNullOrWhiteSpace(record.SourceSystem) || record.AccountNumber <= 0 ? PnlStatus.Invalid : PnlStatus.Excluded); 
+        saved.Status = result.Valid ? PnlStatus.Validated : (string.IsNullOrWhiteSpace(record.SourceSystem) || record.AccountNumber <= 0 ? PnlStatus.Invalid : PnlStatus.Excluded);
         saved.ExclusionReason = result.Reason; 
         return await repository.SaveAsync(saved, ct); }
 }

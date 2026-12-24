@@ -15,8 +15,9 @@ public sealed class PnlController(IPnlRepository records, IPnlProcessor processo
     {
         var query = records.Query();
         var validated = await query.CountAsync(x => x.Status == PnlStatus.Validated, ct);
-        var excluded = await query.CountAsync(x => x.Status != PnlStatus.Validated, ct);
-        return Ok(new { Validated = validated, Excluded = excluded });
+        var excluded = await query.CountAsync(x => x.Status != PnlStatus.Validated && x.PnlAmount >= 0, ct);
+        var negative = await query.CountAsync(x => x.PnlAmount < 0, ct);
+        return Ok(new { Validated = validated, Excluded = excluded, Negative = negative });
     }
 
     [HttpGet("validated")] 
@@ -31,10 +32,18 @@ public sealed class PnlController(IPnlRepository records, IPnlProcessor processo
     }
     [HttpGet("excluded")] public async Task<IActionResult> Excluded(string? kind, string? source, int page = 1) 
     { 
-        var q = records.Query().Where(x => x.Status != PnlStatus.Validated);
-        if (kind == "negative") q = q.Where(x => x.PnlAmount < 0); if (kind == "zero") q = q.Where(x => x.PnlAmount == 0); 
+        var q = records.Query().Where(x => x.Status != PnlStatus.Validated && x.PnlAmount >= 0);
+        if (kind == "zero") q = q.Where(x => x.PnlAmount == 0);
         if (!string.IsNullOrWhiteSpace(source)) q = q.Where(x => x.SourceSystem.Contains(source)); 
         return Ok(await q.OrderByDescending(x => x.ProcessedDate).Skip((Math.Max(1, page) - 1) * 20).Take(20).ToListAsync()); 
+    }
+
+    [HttpGet("negative")]
+    public async Task<IActionResult> Negative(string? source, int page = 1, CancellationToken ct = default)
+    {
+        var q = records.Query().Where(x => x.PnlAmount < 0);
+        if (!string.IsNullOrWhiteSpace(source)) q = q.Where(x => x.SourceSystem.Contains(source));
+        return Ok(await q.OrderByDescending(x => x.ProcessedDate).Skip((Math.Max(1, page) - 1) * 20).Take(20).ToListAsync(ct));
     }
 
     [HttpPost("manual")]
@@ -47,7 +56,8 @@ public sealed class PnlController(IPnlRepository records, IPnlProcessor processo
             AccountNumber = request.AccountNumber,
             PnlAmount = request.PnlAmount,
             FeedType = request.FeedType,
-            BusinessDate = request.BusinessDate ?? DateOnly.FromDateTime(DateTime.UtcNow)
+            BusinessDate = request.BusinessDate ?? DateOnly.FromDateTime(DateTime.UtcNow),
+            ReceivedDate = request.MessageDateTime?.ToUniversalTime() ?? DateTime.UtcNow
         }, ct);
         return Ok(saved);
     }
